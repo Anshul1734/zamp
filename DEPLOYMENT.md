@@ -1,7 +1,8 @@
 # Deploying Matchbook AP
 
-This guide takes the project from this zip to a public URL, using only free services and no credit card.
-It takes about 20–30 minutes, most of it waiting for the first build.
+This guide takes the project from its GitHub repository (https://github.com/Anshul1734/zamp) to a public URL,
+using only free services and no credit card. It takes about 20–30 minutes, most of it waiting for the first build.
+You don't need to install anything on your computer: everything happens in the browser.
 
 **What you end up with:** one web address (e.g. `https://matchbook-ap.onrender.com`) protected by a passcode.
 It serves the web app and the API from one Docker container on **Render**, with run history in a **Neon**
@@ -19,36 +20,26 @@ Browser ──► Render (Docker: FastAPI + built React app) ──► Neon Post
 
 | Account / tool | Why | Link |
 |---|---|---|
-| GitHub account | Render deploys from a GitHub repository | https://github.com |
-| Git installed locally | to push the code | https://git-scm.com/downloads |
+| GitHub account | to fork the repository; Render deploys from your fork | https://github.com |
 | Neon account | free Postgres database | https://neon.tech |
 | Render account | free hosting (sign in with GitHub) | https://render.com |
 | Google AI Studio | free Gemini API key | https://aistudio.google.com/apikey |
 
-All five are free and none needs a card.
+All four are free and none needs a card.
 
 ---
 
-## 1. Put the code on GitHub
+## 1. Fork the repository
 
-1. Unzip the archive and open a terminal in the unzipped folder (the one containing `Dockerfile` and `render.yaml`).
-2. On GitHub, create a **new empty repository** (private is fine). Do **not** add a README, licence or `.gitignore`.
-3. Run (replace `<your-user>` and `<repo>`):
+Render can only deploy, and auto-update from, a repository your GitHub account owns, so start with a fork.
 
-   ```bash
-   git init
-   git add -A
-   git commit -m "Initial import"
-   git branch -M main
-   git remote add origin https://github.com/<your-user>/<repo>.git
-   git push -u origin main
-   ```
+1. Sign in to GitHub and open https://github.com/Anshul1734/zamp.
+2. Click **Fork** (top right) → keep the defaults (owner: you, name: `zamp`, *Copy the main branch only* ticked)
+   → **Create fork**.
+3. You now have `https://github.com/<your-user>/zamp`. Use this fork in every step below.
 
-   If Git asks who you are, set your own identity first:
-   `git config user.name "Your Name"` and `git config user.email "you@example.com"`.
-
-> The zip contains no secrets. Keys are entered in Render's dashboard (step 4), never committed.
-> `.env` is gitignored if you create one for local testing.
+> The repository contains no secrets. API keys and the database password go into Render's dashboard (step 4) and
+> are never committed.
 
 ---
 
@@ -82,8 +73,9 @@ All five are free and none needs a card.
 
 ## 4. Create the web service (Render)
 
-1. Sign in to https://render.com with GitHub and allow Render to access your new repository.
-2. Click **New → Blueprint**, choose the repository, and click **Connect**.
+1. Sign in to https://render.com with GitHub and allow Render to access your fork.
+2. Click **New → Blueprint**, choose **your fork** (`<your-user>/zamp`), and click **Connect**.
+   If it isn't listed, click *Configure account* and give Render access to that repository.
    Render reads `render.yaml` and proposes one web service, **matchbook-ap** (Docker, free plan).
 3. Fill in the variables Render asks for:
 
@@ -132,7 +124,9 @@ Do this in a normal browser window and again in an **incognito** window.
   keeps everything consistent.
 - **Order matters for the demo.** Scenario 04 depends on 03, and 06 depends on 01. Always reset, then run in order
   (or use **Run all**).
-- **Updating.** Every `git push` to `main` redeploys automatically (`autoDeploy: true`).
+- **Getting updates.** When the original repository changes, open your fork on GitHub and click **Sync fork →
+  Update branch**. Render redeploys automatically (`autoDeploy: true`). Any change pushed to your fork's `main`
+  also redeploys.
 - **Changing a key or the passcode.** Render → service → **Environment** → edit → **Save, rebuild and deploy**.
 - **Free-tier limits.** Gemini's free tier allows only a few requests per minute. The app retries and backs off
   on its own; the demo files never use the API. Upload limit: 20 files per hour per visitor (`UPLOADS_PER_HOUR`).
@@ -145,7 +139,8 @@ Do this in a normal browser window and again in an **incognito** window.
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Build fails at `npm ci` | `package-lock.json` missing or edited | Make sure `frontend/package-lock.json` was committed; redeploy |
+| Build fails at `npm ci` | fork is out of date or `package-lock.json` was edited | **Sync fork** on GitHub, then Render → **Manual Deploy → Deploy latest commit** |
+| Blueprint can't find the repository | Render has no access to the fork | Render → Account settings → GitHub → *Configure*, add the `zamp` repository |
 | Deploy log: `could not translate host name` / `connection refused` | wrong `DATABASE_URL` | Paste the Neon URL again (starts with `postgresql://`, ends with `?sslmode=require`) |
 | Deploy log: `password authentication failed` | Neon password was reset | Copy a fresh connection string from Neon → Connect |
 | Site says "Passcode required" for the right passcode | trailing space in `APP_PASSCODE` | Edit the variable in Render, redeploy |
@@ -160,9 +155,10 @@ Do this in a normal browser window and again in an **incognito** window.
 
 ## Optional: try it locally first
 
-Needs Python 3.11+ and Node 20+.
+Needs Git, Python 3.11+ and Node 20+.
 
 ```bash
+git clone https://github.com/<your-user>/zamp.git && cd zamp
 python -m venv .venv
 # macOS/Linux:  .venv/bin/pip install -r backend/requirements-dev.txt
 # Windows:      .venv\Scripts\pip install -r backend\requirements-dev.txt
