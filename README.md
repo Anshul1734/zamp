@@ -86,6 +86,9 @@ holds the generator's ground truth for the demo files and the run view labels it
 
 ## Deploy (Render + Neon, free tiers)
 
+Step-by-step guide with checks and troubleshooting: **[DEPLOYMENT.md](DEPLOYMENT.md)**. In short:
+
+
 1. Create a Neon Postgres database; copy its connection string.
 2. On Render, *New → Blueprint* from this repo (`render.yaml`, one Docker web service, health check `/api/health`).
 3. Set `DATABASE_URL`, `APP_PASSCODE`, `GEMINI_API_KEY`, `LLM_MODEL` (and optionally `GROQ_*`).
